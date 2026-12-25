@@ -1,0 +1,10 @@
+{
+  "id": "sort-with-folders",
+  "name": "Sort with Folders",
+  "version": "1.0.0",
+  "minAppVersion": "1.5.0",
+  "description": "Include folders when sorting the file explorer by created or modified date, using recursive file timestamps or filesystem metadata.",
+  "author": "Seth Jeon",
+  "fundingUrl": "https://www.buymeacoffee.com/lungo",
+  "isDesktopOnly": false
+}
