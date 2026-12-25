@@ -6,6 +6,8 @@
 
 Include folders when sorting the File Explorer by created time or modified time. Works on both desktop and mobile (macOS, Windows, Linux, iOS, and Android).
 
+👉 **[Install from Obsidian Community Plugins](https://community.obsidian.md/plugins/sort-with-folders)**
+
 By default, Obsidian's File Explorer always pins folders at the top and sorts them alphabetically (A to Z), even when you sort by **Modified time** or **Created time**. **Sort with Folders** extends the native File Explorer sorting so folders are sorted by date alongside your files (or sorted by date within the top folder group).
 
 ## Features
@@ -33,6 +35,12 @@ By default, Obsidian's File Explorer always pins folders at the top and sorts th
 - **100% local**: This plugin makes no network requests, requires no external account or payment, contains no ads, accesses no files outside the vault, and collects no telemetry.
 
 ## Installation
+
+### From Obsidian Community Plugins (Recommended)
+
+1. Open **Settings → Community plugins** in Obsidian and click **Browse**.
+2. Search for **Sort with Folders** (or open [the plugin directory page](https://community.obsidian.md/plugins/sort-with-folders)).
+3. Click **Install**, then **Enable**.
 
 ### Via BRAT
 

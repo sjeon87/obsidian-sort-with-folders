@@ -6,6 +6,8 @@
 
 Obsidian 파일 탐색기(File Explorer)에서 **생성일** 또는 **수정일** 기준으로 정렬할 때 **폴더도 날짜 정렬 범위에 포함**해 주는 플러그인입니다. 데스크톱(macOS, Windows, Linux)과 모바일(iOS, Android) 모두에서 동작합니다.
 
+👉 **[Obsidian 커뮤니티 플러그인에서 설치하기](https://community.obsidian.md/plugins/sort-with-folders)**
+
 기본 Obsidian 파일 탐색기는 정렬 기준을 **수정 시간**이나 **생성 시간**으로 바꿔도 폴더를 항상 상단에 고정한 채 이름순(A→Z)으로만 정렬합니다. **Sort with Folders**는 파일 탐색기의 기본 정렬 메뉴를 그대로 사용하면서 폴더에도 생성일·수정일 정렬을 적용합니다.
 
 ## 주요 기능
@@ -33,6 +35,12 @@ Obsidian 파일 탐색기(File Explorer)에서 **생성일** 또는 **수정일*
 - **100% 로컬 동작**: 외부 네트워크 통신, 계정 연동, 유료 결제, 광고, 볼트 외부 파일 접근 및 텔레메트리가 전혀 없습니다.
 
 ## 설치 방법
+
+### 커뮤니티 플러그인에서 설치 (권장)
+
+1. Obsidian **설정 → 커뮤니티 플러그인 → 탐색(Browse)**을 엽니다.
+2. **Sort with Folders**를 검색하거나 [플러그인 페이지](https://community.obsidian.md/plugins/sort-with-folders)에서 엽니다.
+3. **설치(Install)** 후 **활성화(Enable)**합니다.
 
 ### BRAT으로 설치
 
