@@ -109,6 +109,7 @@ test("FileExplorerPatcher patches prototype once, sorts folders by date, and res
     timestampSource: "recursive",
     recursiveCreatedMode: "earliest",
     sortFoldersReverseAlphabetical: false,
+    folderSortRules: {},
   };
 
   const loader = new FsStatLoader({
@@ -175,6 +176,7 @@ test("FileExplorerPatcher clears recursive cache on each sort pass so silent sta
     timestampSource: "recursive",
     recursiveCreatedMode: "earliest",
     sortFoldersReverseAlphabetical: false,
+    folderSortRules: {},
   };
 
   const loader = new FsStatLoader({
@@ -205,6 +207,69 @@ test("FileExplorerPatcher clears recursive cache on each sort pass so silent sta
   patcher.unload();
 });
 
+test("FileExplorerPatcher applies folder-specific sort rules with nearest-folder precedence", () => {
+  const app = { id: "primary-app" };
+  const subAlpha = makeFile("Work/Sub/alpha.md", 100, 200);
+  const subBeta = makeFile("Work/Sub/beta.md", 200, 800);
+  const sub = makeFolder("Work/Sub", [subAlpha, subBeta]);
+  const workApple = makeFile("Work/apple.md", 100, 100);
+  const workZebra = makeFile("Work/zebra.md", 300, 900);
+  const work = makeFolder("Work", [sub, workApple, workZebra]);
+  const root = makeFolder("", [work]);
+
+  const view = new MockFileExplorerView(app, root, "byModifiedTime");
+  const settings: SortWithFoldersSettings = {
+    enabled: true,
+    placement: "mixed",
+    timestampSource: "recursive",
+    recursiveCreatedMode: "earliest",
+    sortFoldersReverseAlphabetical: false,
+    folderSortRules: { Work: "alphabetical" },
+  };
+
+  const loader = new FsStatLoader({
+    stat: async () => null,
+    normalizePath: (path) => path,
+    onStatsUpdated: () => {},
+    debounceMs: 0,
+    scheduleTimer: (cb, ms) => Number(setTimeout(cb, ms)),
+    cancelTimer: (id) => clearTimeout(id),
+  });
+  const resolver = new FolderTimestampResolver(loader);
+  const patcher = new FileExplorerPatcher({
+    getLeaves: () => [{ view }],
+    getApp: () => app,
+    getSettings: () => settings,
+    resolver,
+  });
+
+  patcher.ensurePatched();
+  const getPaths = (folder: FolderLike): string[] =>
+    view.getSortedFolderItems(folder).map((entry) => entry.file.path);
+
+  // Global sort is byModifiedTime; Work overrides it to alphabetical.
+  assert.deepEqual(getPaths(work), ["Work/Sub", "Work/apple.md", "Work/zebra.md"]);
+
+  // Sub inherits Work's alphabetical rule instead of using global byModifiedTime.
+  assert.deepEqual(getPaths(sub), ["Work/Sub/alpha.md", "Work/Sub/beta.md"]);
+
+  // A direct rule on Sub wins over the inherited Work rule.
+  settings.folderSortRules["Work/Sub"] = "byModifiedTime";
+  assert.deepEqual(getPaths(sub), ["Work/Sub/beta.md", "Work/Sub/alpha.md"]);
+  assert.deepEqual(getPaths(work), ["Work/Sub", "Work/apple.md", "Work/zebra.md"]);
+
+  // A date rule on Work sorts folders and files together using resolved timestamps.
+  settings.folderSortRules["Work"] = "byModifiedTime";
+  delete settings.folderSortRules["Work/Sub"];
+  assert.deepEqual(getPaths(work), ["Work/zebra.md", "Work/Sub", "Work/apple.md"]);
+
+  // Disabling the plugin ignores folder-specific rules.
+  settings.enabled = false;
+  assert.deepEqual(getPaths(work), ["Work/Sub", "Work/zebra.md", "Work/apple.md"]);
+
+  patcher.unload();
+});
+
 test("FileExplorerPatcher ignores views belonging to a different app instance", () => {
   const primaryApp = { id: "primary" };
   const foreignApp = { id: "foreign" };
@@ -221,6 +286,7 @@ test("FileExplorerPatcher ignores views belonging to a different app instance", 
     timestampSource: "recursive",
     recursiveCreatedMode: "earliest",
     sortFoldersReverseAlphabetical: false,
+    folderSortRules: {},
   };
 
   const loader = new FsStatLoader({

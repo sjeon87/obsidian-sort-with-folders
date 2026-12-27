@@ -16,12 +16,15 @@ export type TimestampMetric = "mtime" | "ctime";
 
 export type SortDirection = "desc" | "asc";
 
+export type FolderSortRules = Record<string, SortOrder>;
+
 export interface SortWithFoldersSettings {
   enabled: boolean;
   placement: FolderPlacement;
   timestampSource: TimestampSource;
   recursiveCreatedMode: RecursiveCreatedMode;
   sortFoldersReverseAlphabetical: boolean;
+  folderSortRules: FolderSortRules;
 }
 
 export interface FileStatLike {

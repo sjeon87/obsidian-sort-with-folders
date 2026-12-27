@@ -1,7 +1,10 @@
+import { isSortOrder, normalizeFolderPath } from "./folder-sort-rules.ts";
 import type {
   SortWithFoldersSettings,
   FolderPlacement,
+  FolderSortRules,
   RecursiveCreatedMode,
+  SortOrder,
   TimestampSource,
 } from "./types.ts";
 
@@ -11,6 +14,7 @@ export const DEFAULT_SETTINGS: SortWithFoldersSettings = {
   timestampSource: "recursive",
   recursiveCreatedMode: "earliest",
   sortFoldersReverseAlphabetical: false,
+  folderSortRules: {},
 };
 
 const VALID_PLACEMENTS: readonly FolderPlacement[] = ["mixed", "folders-first"];
@@ -23,6 +27,24 @@ const VALID_CREATED_MODES: readonly RecursiveCreatedMode[] = ["earliest", "lates
 
 function isOneOf<T extends string>(value: unknown, allowed: readonly T[]): value is T {
   return typeof value === "string" && (allowed as readonly string[]).includes(value);
+}
+
+function sanitizeFolderSortRules(raw: unknown): FolderSortRules {
+  if (typeof raw !== "object" || raw === null || Array.isArray(raw)) {
+    return {};
+  }
+  const entries: Array<[string, SortOrder]> = [];
+  for (const [rawPath, rawOrder] of Object.entries(raw as Record<string, unknown>)) {
+    if (!isSortOrder(rawOrder)) {
+      continue;
+    }
+    const path = normalizeFolderPath(rawPath);
+    if (path === null) {
+      continue;
+    }
+    entries.push([path, rawOrder]);
+  }
+  return Object.fromEntries(entries);
 }
 
 export function sanitizeSettings(raw: unknown): SortWithFoldersSettings {
@@ -47,5 +69,6 @@ export function sanitizeSettings(raw: unknown): SortWithFoldersSettings {
       typeof input.sortFoldersReverseAlphabetical === "boolean"
         ? input.sortFoldersReverseAlphabetical
         : DEFAULT_SETTINGS.sortFoldersReverseAlphabetical,
+    folderSortRules: sanitizeFolderSortRules(input.folderSortRules),
   });
 }

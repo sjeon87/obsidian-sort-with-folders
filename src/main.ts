@@ -1,9 +1,17 @@
-import { Notice, Plugin, normalizePath } from "obsidian";
+import { Notice, Plugin, TFolder, normalizePath } from "obsidian";
 import { FileExplorerPatcher } from "./explorer-patcher.ts";
+import { FolderSortRuleModal } from "./folder-sort-modal.ts";
+import {
+  FOLDER_RULE_CONTROL_PREFIX,
+  getDirectFolderSortRule,
+  isSortOrder,
+  normalizeFolderPath,
+  resolveFolderSortRule,
+} from "./folder-sort-rules.ts";
 import { SortWithFoldersSettingTab } from "./settings.ts";
 import { DEFAULT_SETTINGS, sanitizeSettings } from "./settings-schema.ts";
 import { FolderTimestampResolver, FsStatLoader } from "./timestamp-resolver.ts";
-import type { SortWithFoldersSettings } from "./types.ts";
+import type { FolderSortRules, SortOrder, SortWithFoldersSettings } from "./types.ts";
 
 export default class SortWithFoldersPlugin extends Plugin {
   settings: SortWithFoldersSettings = Object.assign({}, DEFAULT_SETTINGS);
@@ -35,6 +43,7 @@ export default class SortWithFoldersPlugin extends Plugin {
 
     this.addSettingTab(new SortWithFoldersSettingTab(this.app, this));
     this.registerCommands();
+    this.registerFolderMenu();
 
     this.app.workspace.onLayoutReady(() => {
       if (this.isUnloaded) {
@@ -75,6 +84,10 @@ export default class SortWithFoldersPlugin extends Plugin {
   }
 
   getSettingValue(key: string): unknown {
+    if (key.startsWith(FOLDER_RULE_CONTROL_PREFIX)) {
+      const path = key.slice(FOLDER_RULE_CONTROL_PREFIX.length);
+      return getDirectFolderSortRule(this.settings.folderSortRules, path);
+    }
     if (Object.prototype.hasOwnProperty.call(this.settings, key)) {
       return this.settings[key as keyof SortWithFoldersSettings];
     }
@@ -82,10 +95,32 @@ export default class SortWithFoldersPlugin extends Plugin {
   }
 
   async updateSettingValue(key: string, value: unknown): Promise<void> {
+    if (key.startsWith(FOLDER_RULE_CONTROL_PREFIX)) {
+      const path = key.slice(FOLDER_RULE_CONTROL_PREFIX.length);
+      await this.setFolderSortRule(path, isSortOrder(value) ? value : null);
+      return;
+    }
     const candidate = Object.assign({}, this.settings, { [key]: value });
     this.settings = sanitizeSettings(candidate);
     await this.saveSettings();
     this.onSettingsChanged();
+  }
+
+  async setFolderSortRule(
+    folderPath: string,
+    sortOrder: SortOrder | null,
+  ): Promise<void> {
+    const normalizedPath = normalizeFolderPath(folderPath);
+    if (normalizedPath === null) {
+      return;
+    }
+    const nextRules: FolderSortRules = { ...this.settings.folderSortRules };
+    if (sortOrder === null) {
+      delete nextRules[normalizedPath];
+    } else {
+      nextRules[normalizedPath] = sortOrder;
+    }
+    await this.updateSettingValue("folderSortRules", nextRules);
   }
 
   onSettingsChanged(): void {
@@ -124,6 +159,44 @@ export default class SortWithFoldersPlugin extends Plugin {
     this.registerEvent(
       vault.on("modify", (file) => {
         this.resolver?.onModify(file);
+      }),
+    );
+  }
+
+  private registerFolderMenu(): void {
+    this.registerEvent(
+      this.app.workspace.on("file-menu", (menu, file) => {
+        if (!(file instanceof TFolder)) {
+          return;
+        }
+        const folderPath = normalizeFolderPath(file.path);
+        if (folderPath === null) {
+          return;
+        }
+        const directSortOrder = getDirectFolderSortRule(
+          this.settings.folderSortRules,
+          folderPath,
+        );
+        const inheritedRule =
+          directSortOrder === undefined
+            ? resolveFolderSortRule(this.settings.folderSortRules, folderPath)
+            : undefined;
+
+        menu.addItem((item) => {
+          item
+            .setTitle("Folder-specific sort…")
+            .setIcon("arrow-up-down")
+            .onClick(() => {
+              new FolderSortRuleModal(this.app, {
+                folderPath,
+                directSortOrder,
+                inheritedRule,
+                onSelect: async (sortOrder) => {
+                  await this.setFolderSortRule(folderPath, sortOrder);
+                },
+              }).open();
+            });
+        });
       }),
     );
   }

@@ -19,6 +19,7 @@ By default, Obsidian's File Explorer always pins folders at the top and sorts th
 - **Flexible folder placement**:
   - **Mix folders and files by date** (default): Folders and files are interleaved in a single chronological list.
   - **Keep folders above files**: Folders stay grouped above files, sorted by date among themselves.
+- **Folder-specific sort**: Give any folder its own sort order (file name, modified time, or created time, in either direction) from the folder's right-click menu or **Settings → Sort with Folders**. The override applies to that folder and its subfolders, and the nearest rule wins.
 - **Consistent folder timestamp calculation**:
   - **Descendant files (default)**: Computes a folder's modified date from the latest `mtime` among all descendant files and its created date from the oldest (or newest) `ctime` among descendant files. Empty folders automatically fall back to OS filesystem metadata via `vault.adapter.stat()`.
   - **Hybrid**: Uses descendant files for modified date (so editing nested notes bubbles the folder up) and OS filesystem metadata for created date (with recursive fallback when unavailable).

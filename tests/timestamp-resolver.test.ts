@@ -19,6 +19,7 @@ const DEFAULT_SETTINGS: SortWithFoldersSettings = {
   timestampSource: "recursive",
   recursiveCreatedMode: "earliest",
   sortFoldersReverseAlphabetical: false,
+  folderSortRules: {},
 };
 
 function makeFile(

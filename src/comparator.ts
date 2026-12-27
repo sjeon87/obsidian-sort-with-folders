@@ -58,14 +58,26 @@ function getItemSortName(item: AbstractFileLike): string {
   return item.name;
 }
 
-function compareByNameTieBreaker(a: AbstractFileLike, b: AbstractFileLike): number {
+function compareItemNames(
+  a: AbstractFileLike,
+  b: AbstractFileLike,
+  descending: boolean,
+): number {
   const byDisplayName = compareNatural(getItemSortName(a), getItemSortName(b));
   if (byDisplayName !== 0) {
-    return byDisplayName;
+    return descending ? -byDisplayName : byDisplayName;
   }
   const byFullName = compareNatural(a.name, b.name);
   if (byFullName !== 0) {
-    return byFullName;
+    return descending ? -byFullName : byFullName;
+  }
+  return 0;
+}
+
+function compareByNameTieBreaker(a: AbstractFileLike, b: AbstractFileLike): number {
+  const byName = compareItemNames(a, b, false);
+  if (byName !== 0) {
+    return byName;
   }
   const aIsFolder = isFolderLike(a);
   const bIsFolder = isFolderLike(b);
@@ -75,31 +87,76 @@ function compareByNameTieBreaker(a: AbstractFileLike, b: AbstractFileLike): numb
   return 0;
 }
 
+function sortAlphabetically<T extends FileExplorerItemLike>(
+  items: T[],
+  folderDescending: boolean,
+  fileDescending: boolean,
+): T[] {
+  const folders: T[] = [];
+  const files: T[] = [];
+  for (const item of items) {
+    if (isFolderLike(item.file)) {
+      folders.push(item);
+    } else {
+      files.push(item);
+    }
+  }
+  folders.sort((a, b) => compareItemNames(a.file, b.file, folderDescending));
+  files.sort((a, b) => compareItemNames(a.file, b.file, fileDescending));
+  return [...folders, ...files];
+}
+
+export interface SortExplorerOptions {
+  /**
+   * Apply every sort order explicitly, including plain alphabetical orders
+   * that Obsidian would otherwise handle natively. Used for folder-specific
+   * sort rules.
+   */
+  forceSortOrder?: boolean;
+}
+
 export function sortExplorerItems<T extends FileExplorerItemLike>(
   items: T[],
   sortOrder: string | undefined,
   settings: SortWithFoldersSettings,
   resolveTimestamp: (item: AbstractFileLike, metric: TimestampMetric) => number | null,
+  options: SortExplorerOptions = {},
 ): T[] {
   if (!settings.enabled || items.length <= 1) {
     return items;
   }
 
-  if (sortOrder === "alphabeticalReverse") {
-    if (!settings.sortFoldersReverseAlphabetical) {
+  const forceSortOrder = options.forceSortOrder === true;
+
+  if (sortOrder === "alphabetical") {
+    if (!forceSortOrder) {
       return items;
     }
-    const folders: T[] = [];
-    const nonFolders: T[] = [];
-    for (const item of items) {
-      if (isFolderLike(item.file)) {
-        folders.push(item);
-      } else {
-        nonFolders.push(item);
+    return sortAlphabetically(items, false, false);
+  }
+
+  if (sortOrder === "alphabeticalReverse") {
+    if (!forceSortOrder) {
+      if (!settings.sortFoldersReverseAlphabetical) {
+        return items;
       }
+      const folders: T[] = [];
+      const nonFolders: T[] = [];
+      for (const item of items) {
+        if (isFolderLike(item.file)) {
+          folders.push(item);
+        } else {
+          nonFolders.push(item);
+        }
+      }
+      folders.sort((a, b) => -compareNatural(a.file.name, b.file.name));
+      return [...folders, ...nonFolders];
     }
-    folders.sort((a, b) => -compareNatural(a.file.name, b.file.name));
-    return [...folders, ...nonFolders];
+    return sortAlphabetically(
+      items,
+      settings.sortFoldersReverseAlphabetical,
+      true,
+    );
   }
 
   const dateSort = parseDateSortOrder(sortOrder);

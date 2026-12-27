@@ -21,6 +21,7 @@ const BASE_SETTINGS: SortWithFoldersSettings = {
   timestampSource: "recursive",
   recursiveCreatedMode: "earliest",
   sortFoldersReverseAlphabetical: false,
+  folderSortRules: {},
 };
 
 function makeFile(
@@ -295,4 +296,56 @@ test("alphabeticalReverse optionally reverses folders while preserving file orde
 test("natural comparison handles numeric segments and Korean folder names", () => {
   assert.ok(compareNatural("Chapter 2", "Chapter 10") < 0);
   assert.ok(compareNatural("가나다", "마바사") < 0);
+});
+
+test("forced alphabetical orders fully re-sort mixed items for folder overrides", () => {
+  const folderZ = makeFolder("Zeta");
+  const folderA = makeFolder("Alpha");
+  const fileB = makeFile("b.md", 500, 500);
+  const fileA = makeFile("a.md", 100, 100);
+  const items = toItems([folderZ, fileB, folderA, fileA]);
+  const { resolver } = createResolver();
+
+  const resolve = (item: Parameters<typeof resolver.resolveItemTimestamp>[0], metric: "mtime" | "ctime") =>
+    resolver.resolveItemTimestamp(item, metric, BASE_SETTINGS);
+
+  const untouched = sortExplorerItems(items, "alphabetical", BASE_SETTINGS, resolve);
+  assert.equal(untouched, items);
+
+  const asc = sortExplorerItems(items, "alphabetical", BASE_SETTINGS, resolve, {
+    forceSortOrder: true,
+  });
+  assert.deepEqual(
+    asc.map((entry) => entry.file.path),
+    ["Alpha", "Zeta", "a.md", "b.md"],
+  );
+
+  const rev = sortExplorerItems(
+    items,
+    "alphabeticalReverse",
+    BASE_SETTINGS,
+    resolve,
+    { forceSortOrder: true },
+  );
+  assert.deepEqual(
+    rev.map((entry) => entry.file.path),
+    ["Alpha", "Zeta", "b.md", "a.md"],
+  );
+
+  const reverseFolderSettings: SortWithFoldersSettings = {
+    ...BASE_SETTINGS,
+    sortFoldersReverseAlphabetical: true,
+  };
+  const revWithFolders = sortExplorerItems(
+    items,
+    "alphabeticalReverse",
+    reverseFolderSettings,
+    (item, metric) =>
+      resolver.resolveItemTimestamp(item, metric, reverseFolderSettings),
+    { forceSortOrder: true },
+  );
+  assert.deepEqual(
+    revWithFolders.map((entry) => entry.file.path),
+    ["Zeta", "Alpha", "b.md", "a.md"],
+  );
 });

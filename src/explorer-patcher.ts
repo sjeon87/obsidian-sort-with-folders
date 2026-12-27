@@ -1,3 +1,4 @@
+import { resolveFolderSortRule } from "./folder-sort-rules.ts";
 import { around } from "monkey-around";
 import { shouldInterceptSortOrder, sortExplorerItems } from "./comparator.ts";
 import type { FolderTimestampResolver } from "./timestamp-resolver.ts";
@@ -110,6 +111,23 @@ export class FileExplorerPatcher {
             return baseItems;
           }
           const settings = deps.getSettings();
+          if (!settings.enabled) {
+            return baseItems;
+          }
+          const folderRule = resolveFolderSortRule(
+            settings.folderSortRules,
+            folder.path,
+          );
+          if (folderRule !== undefined) {
+            return sortExplorerItems(
+              baseItems,
+              folderRule.sortOrder,
+              settings,
+              (item, metric) =>
+                deps.resolver.resolveItemTimestamp(item, metric, settings),
+              { forceSortOrder: true },
+            );
+          }
           if (!shouldInterceptSortOrder(this.sortOrder, settings)) {
             return baseItems;
           }
